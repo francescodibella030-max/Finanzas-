@@ -38,17 +38,44 @@ button:disabled{opacity:.5}
 .barra{height:4px;background:var(--line);border-radius:9px;margin-top:6px;width:130px}
 .barra i{display:block;height:100%;background:var(--ac);border-radius:9px}
 #aviso{margin-top:8px;text-align:center}
+.dist{display:flex;align-items:center;gap:18px}
+.dona{width:112px;height:112px;flex:none;border-radius:50%;background:var(--line);-webkit-mask:radial-gradient(transparent 55%,#000 56%);mask:radial-gradient(transparent 55%,#000 56%)}
+.ley{flex:1;font-size:.85rem}.ley div{display:flex;justify-content:space-between;padding:4px 0}
+.ley i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.tablero>section{min-width:0;margin-bottom:14px}
+.thead{display:none}
+#dia{font-size:.85rem;margin:-8px 0 14px}
+.barra{width:110px}
+@media(min-width:1000px){
+ body{max-width:1360px;padding:24px 28px 40px}
+ h1{font-size:1.4rem}
+ .tablero{display:grid;gap:18px;align-items:start;grid-template-columns:340px minmax(0,1fr) 320px;grid-template-areas:"hero hero dist" "form inv der"}
+ .tablero>section{margin:0}
+ .s-hero{grid-area:hero;align-self:stretch}.s-dist{grid-area:dist;align-self:stretch}.s-form{grid-area:form}.s-inv{grid-area:inv}.s-der{grid-area:der}
+ .s-hero .card,.s-dist .card{height:100%}
+ .s-dist .card{display:flex;align-items:center}.s-dist .dist{width:100%}
+ .total{font-size:2.9rem}
+ .stats b{font-size:1.15rem}
+ .tablero h3{margin-top:0}
+ .s-der h3+.card{margin-bottom:18px}
+ .barra{width:80px}
+ #cartera{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+ #cartera .fila,#cartera .fila:first-child,#cartera .fila:last-child{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0e1527}
+}
 </style>
 </head>
 <body>
 <header><h1>Mis finanzas</h1><button type="button" class="sec icono" id="ojo">Ocultar montos</button></header>
-
-<div class="card hero">
+<main class="tablero">
+<section class="s-hero"><div class="card hero">
   <div class="gris">Patrimonio total</div><div class="total" id="total">Cargando…</div>
+  <div id="dia"></div>
   <div class="stats"><div>Ingresos del mes<b id="ing">–</b></div><div>Egresos del mes<b id="egr">–</b></div><div>Rendimientos<b id="ren">–</b></div></div>
 </div>
 
-<h3>Nuevo movimiento</h3>
+</section>
+<section class="s-dist"><div class="card"><div class="dist"><div class="dona" id="dona"></div><div class="ley" id="ley"></div></div></div></section>
+<section class="s-form"><h3>Nuevo movimiento</h3>
 <form class="card" id="form">
   <div class="tipos" id="tipos"></div>
   <select id="tipo" hidden><option>Egreso</option><option>Ingreso</option><option value="Transferencia">Transferir</option><option value="Compra">Comprar</option><option value="Venta">Vender</option></select>
@@ -62,10 +89,12 @@ button:disabled{opacity:.5}
   <div id="aviso" class="gris"></div>
 </form>
 
-<h3>Cuentas</h3><div class="card" id="cuentas"></div>
-<h3>Inversiones · <span id="inv">–</span></h3><div class="card"><div id="cartera"></div><button type="button" class="sec" id="ref">Actualizar precios</button></div>
-<h3>Últimos movimientos</h3><div class="card" id="ultimos"></div>
-<button type="button" class="sec" id="borrar" style="margin-top:22px">Cambiar link o clave</button>
+</section>
+<section class="s-inv"><h3>Inversiones · <span id="inv">–</span></h3><div class="card"><div id="cartera"></div><button type="button" class="sec" id="ref">Actualizar precios</button></div></section>
+<section class="s-der"><h3>Cuentas</h3><div class="card" id="cuentas"></div>
+<h3>Últimos movimientos</h3><div class="card" id="ultimos"></div></section>
+</main>
+<button type="button" class="sec icono" id="borrar" style="display:block;margin:22px auto 0">Cambiar link o clave</button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -87,6 +116,14 @@ function pintar(d) {
   $('egr').textContent = plata(d.egresos);
   $('ren').textContent = plata(d.rendimientos);
   $('inv').textContent = plata(d.inversiones);
+  const hoy = d.cartera.reduce((s, c) => c.dia === '' ? s : s + Number(c.valor || 0) * c.dia / (100 + Number(c.dia)), 0);
+  $('dia').innerHTML = d.cartera.length ? `Inversiones hoy: ${hoy >= 0 ? '+' : '-'}${plata(Math.abs(hoy))}` : '';
+  const partes = [['Inversiones', d.inversiones, '#4f7cff'], ...d.listaCuentas.filter(c => c.saldo > 0).sort((a, b) => b.saldo - a.saldo)
+    .map((c, i) => [c.nombre, c.saldo, ['#34d399', '#fbbf24', '#c084fc', '#f472b6', '#22d3ee'][i % 5]])].filter(p => p[1] > 0);
+  const suma = partes.reduce((s, p) => s + p[1], 0);
+  let desde = 0;
+  $('dona').style.background = suma ? 'conic-gradient(' + partes.map(p => `${p[2]} ${desde}% ${desde += p[1] / suma * 100}%`).join(',') + ')' : '';
+  $('ley').innerHTML = partes.map(p => `<div><span><i style="background:${p[2]}"></i>${esc(p[0])}</span><b>${Math.round(p[1] / suma * 100)}%</b></div>`).join('') || '<div class="gris">Sin datos todavía</div>';
   ['cuenta', 'destino'].forEach(id => {
     const antes = $(id).value;
     $(id).innerHTML = d.listaCuentas.map(c => `<option>${esc(c.nombre)}</option>`).join('');
