@@ -86,6 +86,17 @@ nav a.on{background:var(--ac)}
  #cartera .fila,#cartera .fila:first-child,#cartera .fila:last-child{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0e1527}
  .barra{width:80px}
 }
+.marca{display:flex;align-items:center;gap:10px;padding:2px 8px 16px;margin-bottom:10px;border-bottom:1px solid var(--line);font-weight:700;text-decoration:none;color:var(--tx)}
+.marca img{border-radius:10px}
+.marca span{color:var(--ac)}
+nav a.marca{padding:2px 8px 16px;border-radius:0;font-weight:700}
+.ceds{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.datos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.datos div{font-size:.72rem;color:var(--mut)}.datos b{display:block;font-size:.9rem;color:var(--tx)}
+.datos b.mas{color:var(--ok)}.datos b.menos{color:var(--no)}
+.noticia{display:block;padding:10px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:.83rem;line-height:1.35}
+.cinta .estado{color:#fbbf24;font-weight:700}
+.tablero>section.ancha{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -117,6 +128,7 @@ nav a.on{background:var(--ac)}
   <button id="guardar">Guardar</button>
 </form></section>
 
+<section class="ancha" data-vista="cedears"><div class="ceds" id="ceds"></div></section>
 <section data-vista="meDeben debo"><div class="card"><div id="deudores"></div></div></section>
 <section data-vista="meDeben debo"><div class="card">
   <input id="dpersona"><input id="dmonto" type="text" autocomplete="off" inputmode="decimal" placeholder="Cuánto $">
@@ -183,6 +195,7 @@ function pintar(d) {
   }).join('') || '<div class="gris">Todavía no cargaste inversiones</div>';
   pintarListas();
   pintarDeudas();
+  pintarCedears();
 }
 let temporizador;
 function aviso(t) {
@@ -191,7 +204,7 @@ function aviso(t) {
   if (t) temporizador = setTimeout(() => $('toast').textContent = '', 6000);
 }
 
-const VISTAS = { inicio: 'Inicio', Egreso: 'Egresos', Ingreso: 'Ingresos', Transferencia: 'Transferencias', Compra: 'Compras', Venta: 'Ventas',
+const VISTAS = { inicio: 'Inicio', cedears: 'Mis CEDEARs', Egreso: 'Egresos', Ingreso: 'Ingresos', Transferencia: 'Transferencias', Compra: 'Compras', Venta: 'Ventas',
   Rendimiento: 'Rendimientos', meDeben: 'Me deben', debo: 'Debo' };
 const TIPOS = { Egreso: ['Egreso'], Ingreso: ['Ingreso'], Transferencia: ['Transferencia sale', 'Transferencia entra'], Compra: ['Compra'],
   Venta: ['Venta'], Rendimiento: ['Rendimiento'], meDeben: ['Préstamo', 'Cobro'], debo: ['Préstamo recibido', 'Pago deuda'] };
@@ -274,15 +287,17 @@ function ir() {
   document.querySelector('main').classList.toggle('inicio', vista === 'inicio');
   $('titulo').textContent = vista === 'inicio' ? '' : VISTAS[vista];
   $('titulo').hidden = vista === 'inicio';
-  [...$('nav').children].forEach(a => a.classList.toggle('on', a.hash === '#' + vista));
+  [...$('nav').children].forEach(a => a.classList.toggle('on', a.hash === '#' + vista && !a.classList.contains('marca')));
   if (CATEGORIAS[vista]) $('categoria').innerHTML = CATEGORIAS[vista].map(c => `<option>${c}</option>`).join('');
   $('dpersona').value = $('dmonto').value = $('dfecha').value = '';
   menu(false);
+  pintarCedears();
+  if (vista === 'cedears') cargarNoticias();
   pintarListas();
   pintarDeudas();
   scrollTo(0, 0);
 }
-$('nav').innerHTML = Object.entries(VISTAS).map(([id, n]) => `<a href="#${id}">${n}</a>`).join('');
+$('nav').innerHTML = `<a class="marca" href="#inicio"><img src="icono.png?v=2" alt="" width="38" height="38"><div>Fran's <span>Financies</span></div></a>` + Object.entries(VISTAS).map(([id, n]) => `<a href="#${id}">${n}</a>`).join('');
 $('nav').onclick = e => { if (e.target.tagName === 'A') menu(false); };
 $('menu').onclick = () => menu($('nav').hidden);
 $('velo').onclick = () => menu(false);
@@ -309,21 +324,55 @@ $('dagregar').onclick = () => {
   llamar('deuda', { lado: vista, persona: $('dpersona').value, monto: aNumero($('dmonto').value), fecha: $('dfecha').value, cuenta: $('dcuenta').value },
     () => { $('dpersona').value = $('dmonto').value = $('dfecha').value = ''; aviso('Guardado ✔'); });
 };
-async function cinta() {
-  if (document.hidden) return;
-  try {
-    const lista = await enviar('mercado');
-    if (!lista.length) return;
-    const html = lista.map(x => `<span><b>${esc(x.ticker)}</b> US$ ${x.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} <em class="${color(x.var)}">${pct(x.var)}</em>${x.sesion ? `<small>${x.sesion}</small>` : ''}</span>`).join('');
-    const veces = Math.ceil(12 / lista.length);
-    const tira = html.repeat(veces);
-    $('cinta').hidden = false;
-    if (!$('cinta').firstChild) $('cinta').innerHTML = '<div></div>';
-    $('cinta').firstChild.innerHTML = tira + tira;
-  } catch (e) { console.warn(e); }
+let cotizaciones = {}, noticias = null, pidiendo = false, pedidoEn = 0;
+function pintarCedears() {
+  if (!ultimo || vista !== 'cedears') return;
+  const dolar = n => 'US$ ' + n.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const dato = (nombre, valor, clase) => `<div>${nombre}<b class="${clase || ''}">${valor}</b></div>`;
+  $('ceds').innerHTML = ultimo.cartera.slice().sort((a, b) => b.valor - a.valor).map(c => {
+    const t = String(c.ticker).trim().toUpperCase(), q = cotizaciones[t];
+    const notas = noticias === null ? '<div class="noticia gris">Buscando noticias…</div>'
+      : (noticias[t] || []).filter(n => /^https:/.test(n.link)).map(n =>
+        `<a class="noticia" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.titulo)}<br><span class="gris">${new Date(n.fecha).toLocaleDateString('es-AR')}</span></a>`
+      ).join('') || '<div class="noticia gris">Sin noticias recientes</div>';
+    return `<div class="card"><b>${esc(c.ticker)}</b>
+      <div class="datos">${dato('Cantidad', c.cantidad)}${dato('Valor', plata(c.valor))}
+      ${dato('Precio CEDEAR', plata(c.precio))}${dato('Precio promedio', plata(c.compra))}
+      ${dato('Ganancia', c.ganancia === '' ? '-' : (c.ganancia < 0 ? '-' : '+') + plata(Math.abs(c.ganancia)), color(c.gan))}${dato('Ganancia %', pct(c.gan), color(c.gan))}
+      ${dato('Hoy (CEDEAR)', pct(c.dia), color(c.dia))}${q ? dato('En EE.UU. ' + q.sesion, `${dolar(q.precio)} <span class="${color(q.var)}">${pct(q.var)}</span>`) : ''}</div>
+      ${notas}</div>`;
+  }).join('') || '<div class="card gris">Todavía no cargaste inversiones</div>';
 }
+async function cargarNoticias() {
+  if (pidiendo || Date.now() - pedidoEn < 600000) return;
+  pidiendo = true;
+  try { noticias = await enviar('noticias'); pedidoEn = Date.now(); }
+  catch (e) { noticias = noticias || {}; aviso('No se pudieron traer las noticias'); }
+  pidiendo = false;
+  pintarCedears();
+}
+let actualizando = false;
+async function cinta() {
+  if (document.hidden || actualizando) return;
+  actualizando = true;
+  try {
+    const m = await enviar('mercado');
+    const lista = m.lista || [];
+    if (lista.length) {
+      lista.forEach(x => cotizaciones[x.ticker] = x);
+      const html = `<span class="estado">${esc(m.estado)}</span>` + lista.map(x => `<span><b>${esc(x.ticker)}</b> US$ ${x.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} <em class="${color(x.var)}">${pct(x.var)}</em>${x.sesion ? `<small>${x.sesion}</small>` : ''}</span>`).join('');
+      const tira = html.repeat(Math.ceil(12 / lista.length));
+      $('cinta').hidden = false;
+      if (!$('cinta').firstChild) $('cinta').innerHTML = '<div></div>';
+      $('cinta').firstChild.innerHTML = tira + tira;
+      pintarCedears();
+    }
+  } catch (e) { console.warn(e); }
+  actualizando = false;
+}
+document.addEventListener('visibilitychange', cinta);
 ir();
-llamar('datos', undefined, () => { cinta(); setInterval(cinta, 60000); });
+llamar('datos', undefined, () => { cinta(); setInterval(cinta, 30000); });
 </script>
 </body>
 </html>
