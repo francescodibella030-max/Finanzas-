@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Fran's Financies</title>
+<link rel="icon" type="image/png" href="icono.png?v=2">
+<link rel="apple-touch-icon" href="icono.png?v=2">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#0b1020;--card:#141b2e;--line:#253049;--tx:#eef2ff;--mut:#8b96b2;--ac:#4f7cff;--ok:#34d399;--no:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);max-width:480px;margin:auto;padding:16px 14px 40px;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:1.1rem;margin:0}
+h3{margin:22px 4px 10px;font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.hero{background:linear-gradient(135deg,#2746b8,#1a2456 65%,#141b2e)}
+.hero .gris{color:#c3ccef}
+.total{font-size:2.3rem;font-weight:700;letter-spacing:-.02em;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:#ffffff14;border-radius:12px;padding:9px;font-size:.7rem;color:#c3ccef}
+.stats b{display:block;color:#fff;font-size:.88rem;margin-top:3px}
+.tipos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tipos button{flex:1 0 auto;width:auto;margin:0;padding:9px 12px;font-size:.82rem;background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:99px}
+.tipos button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+label{display:block;margin:12px 2px 0;font-size:.75rem;color:var(--mut)}
+input,select,button{width:100%;font:inherit;font-size:16px;padding:13px;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:#0e1527;color:var(--tx)}
+input:focus,select:focus{outline:2px solid var(--ac);border-color:transparent}
+button{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}
+.sec{background:transparent;border-color:var(--line);color:var(--mut)}
+.icono{width:auto;margin:0;padding:7px 12px;font-size:.8rem}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.fila:first-child{padding-top:0}.fila:last-child{border:0;padding-bottom:0}
+.fila>span:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.mas{color:var(--ok)}.menos{color:var(--no)}
+.gris{color:var(--mut);font-size:.78rem;font-weight:400}
+.barra{height:4px;background:var(--line);border-radius:9px;margin-top:6px;width:130px}
+.barra i{display:block;height:100%;background:var(--ac);border-radius:9px}
+#aviso{margin-top:8px;text-align:center}
+.dist{display:flex;align-items:center;gap:18px}
+.dona{width:112px;height:112px;flex:none;border-radius:50%;background:var(--line);-webkit-mask:radial-gradient(transparent 55%,#000 56%);mask:radial-gradient(transparent 55%,#000 56%)}
+.ley{flex:1;font-size:.85rem}.ley div{display:flex;justify-content:space-between;padding:4px 0}
+.ley i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.tablero>section{min-width:0;margin-bottom:14px}
+.thead{display:none}
+#dia{font-size:.85rem;margin:-8px 0 14px}
+.barra{width:110px}
+@media(min-width:1000px){
+ body{max-width:1360px;padding:24px 28px 40px}
+ h1{font-size:1.4rem}
+ .tablero{display:grid;gap:18px;align-items:start;grid-template-columns:340px minmax(0,1fr) 320px;grid-template-areas:"hero hero dist" "form inv der"}
+ .tablero>section{margin:0}
+ .s-hero{grid-area:hero;align-self:stretch}.s-dist{grid-area:dist;align-self:stretch}.s-form{grid-area:form}.s-inv{grid-area:inv}.s-der{grid-area:der}
+ .s-hero .card,.s-dist .card{height:100%}
+ .s-dist .card{display:flex;align-items:center}.s-dist .dist{width:100%}
+ .total{font-size:2.9rem}
+ .stats b{font-size:1.15rem}
+ .tablero h3{margin-top:0}
+ .s-der h3+.card{margin-bottom:18px}
+ .barra{width:80px}
+ #cartera{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+ #cartera .fila,#cartera .fila:first-child,#cartera .fila:last-child{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0e1527}
+}
+</style>
+</head>
+<body>
+<header><h1><img src="icono.png?v=2" alt="" width="34" height="34" style="border-radius:9px;vertical-align:middle;margin-right:10px">Fran's <span style="color:#4f7cff">Financies</span></h1><button type="button" class="sec icono" id="ojo">Ocultar montos</button></header>
+<main class="tablero">
+<section class="s-hero"><div class="card hero">
+  <div class="gris">Patrimonio total</div><div class="total" id="total">Cargando…</div>
+  <div id="dia"></div>
+  <div class="stats"><div>Ingresos del mes<b id="ing">–</b></div><div>Egresos del mes<b id="egr">–</b></div><div>Rendimientos<b id="ren">–</b></div></div>
+</div>
+
+</section>
+<section class="s-dist"><div class="card"><div class="dist"><div class="dona" id="dona"></div><div class="ley" id="ley"></div></div></div></section>
+<section class="s-form"><h3>Nuevo movimiento</h3>
+<form class="card" id="form">
+  <div class="tipos" id="tipos"></div>
+  <select id="tipo" hidden><option>Egreso</option><option>Ingreso</option><option value="Transferencia">Transferir</option><option value="Compra">Comprar</option><option value="Venta">Vender</option></select>
+  <div data-para="Egreso Ingreso Transferencia"><input id="monto" type="number" step="0.01" inputmode="decimal" placeholder="Monto $"></div>
+  <div data-para="Egreso Ingreso"><label>Categoría</label><select id="categoria"></select></div>
+  <div data-para="Compra Venta"><input id="ticker" placeholder="Ticker (ej: AAPL)" autocapitalize="characters"><input id="cantidad" type="number" step="any" inputmode="decimal" placeholder="Cantidad"><input id="precio" type="number" step="0.01" inputmode="decimal" placeholder="Precio por unidad $"></div>
+  <label>Cuenta</label><select id="cuenta"></select>
+  <div data-para="Transferencia"><label>Hacia</label><select id="destino"></select></div>
+  <input id="nota" placeholder="Nota (opcional)">
+  <button id="guardar">Guardar</button>
+  <div id="aviso" class="gris"></div>
+</form>
+
+</section>
+<section class="s-inv"><h3>Inversiones · <span id="inv">–</span></h3><div class="card"><div id="cartera"></div><button type="button" class="sec" id="ref">Actualizar precios</button></div></section>
+<section class="s-der"><h3>Cuentas</h3><div class="card" id="cuentas"></div>
+<h3>Últimos movimientos</h3><div class="card" id="ultimos"></div></section>
+</main>
+<button type="button" class="sec icono" id="borrar" style="display:block;margin:22px auto 0">Cambiar link o clave</button>
+
+<script>
+const $ = id => document.getElementById(id);
+let oculto = false, ultimo = null;
+try { oculto = localStorage.getItem('oculto') === '1'; } catch (e) {}
+const plata = n => oculto ? '$ ••••' : '$ ' + Number(n || 0).toLocaleString('es-AR', {maximumFractionDigits: 0});
+const pct = n => n === '' ? '-' : (n > 0 ? '+' : '') + Number(n).toLocaleString('es-AR', {maximumFractionDigits: 2}) + '%';
+const color = n => n === '' || !Number(n) ? '' : n > 0 ? 'mas' : 'menos';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fila = (a, b, clase) => `<div class="fila"><span>${a}</span><span class="${clase || ''}">${b}</span></div>`;
+
+const CATEGORIAS = {
+  Egreso: ['Comida', 'Supermercado', 'Transporte', 'Alquiler', 'Servicios', 'Salud', 'Salidas', 'Comisiones', 'Otros'],
+  Ingreso: ['Sueldo', 'Trabajo extra', 'Ventas', 'Dividendos', 'Reintegro', 'Regalo', 'Otros']
+};
+function mostrarCampos() {
+  const lista = CATEGORIAS[$('tipo').value];
+  if (lista) $('categoria').innerHTML = lista.map(c => `<option>${c}</option>`).join('');
+  document.querySelectorAll('[data-para]').forEach(e => e.hidden = !e.dataset.para.split(' ').includes($('tipo').value));
+}
+function pintar(d) {
+  ultimo = d;
+  $('total').textContent = plata(d.total);
+  $('ing').textContent = plata(d.ingresos);
+  $('egr').textContent = plata(d.egresos);
+  $('ren').textContent = plata(d.rendimientos);
+  $('inv').textContent = plata(d.inversiones);
+  const hoy = d.cartera.reduce((s, c) => c.dia === '' ? s : s + Number(c.valor || 0) * c.dia / (100 + Number(c.dia)), 0);
+  $('dia').innerHTML = d.cartera.length ? `Inversiones hoy: ${hoy >= 0 ? '+' : '-'}${plata(Math.abs(hoy))}` : '';
+  const partes = [['Inversiones', d.inversiones, '#4f7cff'], ...d.listaCuentas.filter(c => c.saldo > 0).sort((a, b) => b.saldo - a.saldo)
+    .map((c, i) => [c.nombre, c.saldo, ['#34d399', '#fbbf24', '#c084fc', '#f472b6', '#22d3ee'][i % 5]])].filter(p => p[1] > 0);
+  const suma = partes.reduce((s, p) => s + p[1], 0);
+  let desde = 0;
+  $('dona').style.background = suma ? 'conic-gradient(' + partes.map(p => `${p[2]} ${desde}% ${desde += p[1] / suma * 100}%`).join(',') + ')' : '';
+  $('ley').innerHTML = partes.map(p => `<div><span><i style="background:${p[2]}"></i>${esc(p[0])}</span><b>${Math.round(p[1] / suma * 100)}%</b></div>`).join('') || '<div class="gris">Sin datos todavía</div>';
+  ['cuenta', 'destino'].forEach(id => {
+    const antes = $(id).value;
+    $(id).innerHTML = d.listaCuentas.map(c => `<option>${esc(c.nombre)}</option>`).join('');
+    if (antes) $(id).value = antes;
+  });
+  $('cuentas').innerHTML = d.listaCuentas.map(c => fila(esc(c.nombre), plata(c.saldo))).join('');
+  $('cartera').innerHTML = d.cartera.slice().sort((a, b) => b.valor - a.valor).map(c => {
+    const peso = d.inversiones ? Number(c.valor || 0) / d.inversiones * 100 : 0;
+    return fila(
+      `<b>${esc(c.ticker)}</b> <span class="gris">${Math.round(peso)}%</span><div class="barra"><i style="width:${peso}%"></i></div>`,
+      `${plata(c.valor)}<br><span class="gris">hoy <span class="${color(c.dia)}">${pct(c.dia)}</span> · total <span class="${color(c.gan)}">${pct(c.gan)}</span></span>`);
+  }).join('') || '<div class="gris">Todavía no cargaste inversiones</div>';
+  $('ultimos').innerHTML = d.ultimos.map(m => fila(
+    `${esc(m.cat)}<br><span class="gris">${m.fecha} · ${esc(m.cuenta)}</span>`,
+    (m.signo > 0 ? '+' : '-') + plata(m.monto), m.signo > 0 ? 'mas' : 'menos')).join('') || '<div class="gris">Sin movimientos todavía</div>';
+}
+function llamar(fn, arg, ok) {
+  $('guardar').disabled = $('ref').disabled = true;
+  $('aviso').textContent = 'Un segundo…';
+  const fin = msg => { $('guardar').disabled = $('ref').disabled = false; $('aviso').textContent = msg; };
+  enviar(fn, arg)
+    .then(d => { pintar(d); fin(''); if (ok) ok(); })
+    .catch(e => { fin('Error: ' + e.message); if (!ultimo) $('total').textContent = '–'; });
+}
+function config(nombre, pregunta) {
+  let v = '';
+  try { v = localStorage.getItem(nombre) || ''; } catch (e) {}
+  if (!v) {
+    v = (prompt(pregunta) || '').trim();
+    try { localStorage.setItem(nombre, v); } catch (e) {}
+  }
+  return v;
+}
+async function enviar(accion, datos) {
+  const url = config('url', 'Pegá el link /exec de tu script');
+  const clave = config('clave', 'Pegá tu clave');
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify({ accion, datos, clave }) });
+  const r = await res.json();
+  if (!r.ok) throw new Error(r.error);
+  return r.datos;
+}
+$('borrar').onclick = () => { try { localStorage.removeItem('url'); localStorage.removeItem('clave'); } catch (e) {} location.reload(); };
+[...$('tipo').options].forEach(o => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = o.text;
+  b.onclick = () => {
+    $('tipo').value = o.value;
+    [...$('tipos').children].forEach(x => x.classList.toggle('on', x === b));
+    mostrarCampos();
+  };
+  $('tipos').appendChild(b);
+});
+$('tipos').firstChild.classList.add('on');
+function textoOjo() { $('ojo').textContent = oculto ? 'Mostrar montos' : 'Ocultar montos'; }
+$('ojo').onclick = () => {
+  oculto = !oculto;
+  try { localStorage.setItem('oculto', oculto ? '1' : '0'); } catch (e) {}
+  textoOjo(); if (ultimo) pintar(ultimo);
+};
+textoOjo();
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const d = {};
+  ['tipo','categoria','monto','cuenta','destino','ticker','cantidad','precio','nota'].forEach(id => d[id] = $(id).value);
+  llamar('registrar', d, () => {
+    ['monto','ticker','cantidad','precio','nota'].forEach(id => $(id).value = '');
+    $('aviso').textContent = 'Guardado ✔';
+  });
+};
+$('ref').onclick = () => llamar('refrescar');
+mostrarCampos();
+llamar('datos');
+</script>
+</body>
+</html>
