@@ -110,6 +110,28 @@ table{width:100%;border-collapse:collapse;font-size:.83rem}th,td{padding:8px 4px
 th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:.72rem}
 .tablero h3+.card+h3{margin-top:16px}
 .alerta-roja{color:#fbbf24;font-size:.82rem;margin-top:8px}
+.resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.resumen div{background:linear-gradient(135deg,#1d2a55,#141b2e);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.72rem;color:var(--mut)}
+.resumen b{display:block;font-size:1.05rem;color:var(--tx);margin-top:3px}.resumen b.mas{color:var(--ok)}.resumen b.menos{color:var(--no)}
+.pest{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px;max-width:460px}
+.pest button{margin:0;padding:9px;font-size:.85rem;background:transparent;border:0;color:var(--mut)}
+.pest button.on{background:var(--ac);color:#fff}
+.agregar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.agregar input,.agregar button{flex:1;min-width:200px;margin:0}
+.ced{transition:border-color .2s}.ced:hover{border-color:var(--ac)}
+.cab{display:flex;align-items:center;gap:11px;flex:1}.nom{flex:1}.nom span{display:block}
+.ava{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:.82rem;background:hsl(var(--h) 55% 28%);color:hsl(var(--h) 90% 85%)}
+.pill{font-size:.75rem;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.p-ok{background:#34d39922;color:var(--ok)}.p-no{background:#f8717122;color:var(--no)}.p-mira{background:#4f7cff2b;color:#a9bfff}
+.grande{font-size:1.55rem;font-weight:700;margin-top:14px}
+.eeuu{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px;font-size:.82rem;color:var(--mut)}
+.eeuu small{color:#fbbf24}.quitar{margin:12px 0 0}
+.feed{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.nota{display:flex;gap:12px;color:var(--tx);text-decoration:none}.nota:hover{border-color:var(--ac)}
+.tit{font-size:.92rem;line-height:1.4;margin-top:5px;font-weight:500}
+.evento{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.fecha{width:52px;text-align:center;font-size:.7rem;color:var(--mut);text-transform:uppercase}.fecha b{display:block;font-size:1.4rem;color:var(--tx)}
+.der{text-align:right}.der .gris{display:block;margin-top:5px}
+#cal h3::first-letter{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -129,12 +151,6 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:50
     <div>Me deben<b id="md">–</b></div><div>Debo<b id="db">–</b></div><div>Neto (con deudas)<b id="neto">–</b></div></div>
 </div></section>
 <section class="s-dist" data-vista="inicio"><div class="card"><div class="dist"><div class="dona" id="dona"></div><div class="ley" id="ley"></div></div></div></section>
-<section class="ancha" data-vista="inicio"><h3>Evolución</h3><div class="card">
-  <div class="rangos" id="modos"><button type="button" data-m="estimado" class="on">Mis CEDEARs</button><button type="button" data-m="real">Patrimonio real</button></div>
-  <div id="grafico"><div class="gris">Cargando gráfico…</div></div>
-  <div class="rangos" id="rangos"><button type="button" data-d="30">1 mes</button><button type="button" data-d="90" class="on">3 meses</button><button type="button" data-d="180">6 meses</button><button type="button" data-d="365">1 año</button></div>
-  <div class="gris" id="gnota"></div>
-</div></section>
 <section data-vista="inicio"><h3>Inversiones · <span id="inv">–</span></h3><div class="card"><div id="cartera"></div><button type="button" class="sec" id="ref">Actualizar precios</button></div></section>
 <section class="s-der" data-vista="inicio"><h3>Cuentas</h3><div class="card" id="cuentas"></div>
   <h3>Últimos movimientos</h3><div class="card" id="recientes"></div>
@@ -150,7 +166,13 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:50
   <button id="guardar">Guardar</button>
 </form></section>
 
-<section class="ancha" data-vista="cedears"><div class="ceds" id="ceds"></div></section>
+<section class="ancha" data-vista="cedears">
+  <div class="resumen" id="resumen"></div>
+  <div class="pest" id="pest"><button type="button" data-p="cartera" class="on">En cartera</button><button type="button" data-p="mira">En la mira</button><button type="button" data-p="noticias">Noticias</button></div>
+  <form class="card agregar" id="fmira"><input id="mticker" placeholder="Ticker (ej: MELI)" autocapitalize="characters"><input id="mobjetivo" type="text" inputmode="decimal" placeholder="Precio al que comprarías (opcional)"><button>Agregar a la mira</button></form>
+  <div class="filtros" id="fnoti"></div>
+  <div id="ceds"></div>
+</section>
 <section class="ancha" data-vista="analisis"><h3>Tu cartera contra referencias</h3><div class="card">
   <div class="rangos" id="arangos"><button type="button" data-d="30">1 mes</button><button type="button" data-d="90" class="on">3 meses</button><button type="button" data-d="180">6 meses</button><button type="button" data-d="365">1 año</button></div>
   <div id="comparacion" class="gris">Calculando…</div></div></section>
@@ -164,7 +186,9 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:50
   <select id="acond"><option value="sube">Avisar si sube a</option><option value="baja">Avisar si baja a</option></select>
   <input id="aprecio" type="text" inputmode="decimal" placeholder="Precio del CEDEAR $"><button type="button" id="aagregar">Crear alerta</button>
   <div class="gris">Se revisa cada hora y te llega un mail.</div></div></section>
-<section data-vista="alertas"><h3>Balances y dividendos</h3><div class="card" id="agenda">Cargando…</div></section>
+<section class="ancha" data-vista="calendario"><div id="cal">Cargando…</div>
+  <div class="card" id="calclave" hidden><b>Activá el calendario</b><p class="gris">Creá una cuenta gratis en <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a>, copiá tu "API key" y pegala acá.</p>
+  <input id="ftoken" placeholder="API key de Finnhub" autocomplete="off"><button type="button" id="fguardar">Guardar</button></div></section>
 <section data-vista="meDeben debo"><div class="card"><div id="deudores"></div></div></section>
 <section data-vista="meDeben debo"><div class="card">
   <input id="dpersona"><input id="dmonto" type="text" autocomplete="off" inputmode="decimal" placeholder="Cuánto $">
@@ -233,6 +257,7 @@ function pintar(d) {
   pintarDeudas();
   pintarCedears();
   pintarPro();
+  pintarCalendario();
 }
 let temporizador;
 function aviso(t) {
@@ -241,7 +266,7 @@ function aviso(t) {
   if (t) temporizador = setTimeout(() => $('toast').textContent = '', 6000);
 }
 
-const VISTAS = { inicio: 'Inicio', cedears: 'Mis CEDEARs', analisis: 'Análisis', alertas: 'Alertas y agenda', Egreso: 'Egresos', Ingreso: 'Ingresos', Transferencia: 'Transferencias', Compra: 'Compras', Venta: 'Ventas',
+const VISTAS = { inicio: 'Inicio', cedears: 'Mis CEDEARs', analisis: 'Análisis', calendario: 'Calendario', alertas: 'Alertas', Egreso: 'Egresos', Ingreso: 'Ingresos', Transferencia: 'Transferencias', Compra: 'Compras', Venta: 'Ventas',
   Rendimiento: 'Rendimientos', meDeben: 'Me deben', debo: 'Debo' };
 const TIPOS = { Egreso: ['Egreso'], Ingreso: ['Ingreso'], Transferencia: ['Transferencia sale', 'Transferencia entra'], Compra: ['Compra'],
   Venta: ['Venta'], Rendimiento: ['Rendimiento'], meDeben: ['Préstamo', 'Cobro'], debo: ['Préstamo recibido', 'Pago deuda'] };
@@ -330,6 +355,7 @@ function ir() {
   menu(false);
   pintarCedears();
   if (vista === 'analisis' || vista === 'alertas') cargarAnalisis();
+  if (vista === 'calendario') cargarCalendario();
   pintarPro();
   if (vista === 'cedears') cargarNoticias();
   pintarListas();
@@ -364,23 +390,61 @@ $('dagregar').onclick = () => {
     () => { $('dpersona').value = $('dmonto').value = $('dfecha').value = ''; aviso('Guardado ✔'); });
 };
 let cotizaciones = {}, noticias = null, pidiendo = false, pedidoEn = 0;
+const NOMBRES = { DISN: 'Disney', NVDA: 'Nvidia', AMZN: 'Amazon', TGT: 'Target', AAPL: 'Apple', V: 'Visa', LLY: 'Eli Lilly', PG: 'Procter & Gamble',
+  JPM: 'JP Morgan', AXP: 'American Express', MA: 'Mastercard', KO: 'Coca-Cola', SDA: 'SunCar', MELI: 'Mercado Libre', MSFT: 'Microsoft', GOOGL: 'Alphabet', META: 'Meta', TSLA: 'Tesla', SPY: 'S&P 500' };
+let pestana = 'cartera', empresa = '';
+const T = c => String(c.ticker).trim().toUpperCase();
+const avatar = t => `<span class="ava" style="--h:${[...t].reduce((s, l) => s * 31 + l.charCodeAt(0), 7) % 360}">${esc(t.slice(0, 2))}</span>`;
+const cab = (t, derecha) => `<div class="cab">${avatar(t)}<div class="nom"><b>${esc(t)}</b><span class="gris">${esc(NOMBRES[t] || '')}</span></div>${derecha}</div>`;
+const pildora = n => n === '' || n == null ? '' : `<span class="pill ${n < 0 ? 'p-no' : 'p-ok'}">${pct(n)}</span>`;
+const eeuu = t => {
+  const q = cotizaciones[t];
+  return q ? `<div class="eeuu"><span>EE.UU. ${q.sesion ? `<small>${q.sesion}</small>` : ''}</span><span>US$ ${q.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${var_(q.var)}</span></div>` : '';
+};
 function pintarCedears() {
   if (!ultimo || vista !== 'cedears') return;
-  const dolar = n => 'US$ ' + n.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const dato = (nombre, valor, clase) => `<div>${nombre}<b class="${clase || ''}">${valor}</b></div>`;
-  $('ceds').innerHTML = ultimo.cartera.slice().sort((a, b) => b.valor - a.valor).map(c => {
-    const t = String(c.ticker).trim().toUpperCase(), q = cotizaciones[t];
-    const notas = noticias === null ? '<div class="noticia gris">Buscando noticias…</div>'
-      : (noticias[t] || []).filter(n => /^https:/.test(n.link)).map(n =>
-        `<a class="noticia" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.titulo)}<br><span class="gris">${new Date(n.fecha).toLocaleDateString('es-AR')}</span></a>`
-      ).join('') || '<div class="noticia gris">Sin noticias recientes</div>';
-    return `<div class="card"><b>${esc(c.ticker)}</b>
-      <div class="datos">${dato('Cantidad', c.cantidad)}${dato('Valor', plata(c.valor))}
-      ${dato('Precio CEDEAR', plata(c.precio))}${dato('Precio promedio', plata(c.compra))}
-      ${dato('Ganancia', c.ganancia === '' ? '-' : (c.ganancia < 0 ? '-' : '+') + plata(Math.abs(c.ganancia)), color(c.gan))}${dato('Ganancia %', pct(c.gan), color(c.gan))}
-      ${dato('Hoy (CEDEAR)', pct(c.dia), color(c.dia))}${q ? dato('En EE.UU. ' + q.sesion, `${dolar(q.precio)} <span class="${color(q.var)}">${pct(q.var)}</span>`) : ''}</div>
-      ${notas}</div>`;
-  }).join('') || '<div class="card gris">Todavía no cargaste inversiones</div>';
+  const c = ultimo.cartera, mira = ultimo.mira || [];
+  const dato = (n, v, clase) => `<div>${n}<b class="${clase || ''}">${v}</b></div>`;
+  const gan = c.reduce((s, x) => s + Number(x.ganancia || 0), 0);
+  const hoy = c.reduce((s, x) => x.dia === '' ? s : s + x.valor * x.dia / (100 + Number(x.dia)), 0);
+  const signo = n => (n < 0 ? '-' : '+') + plata(Math.abs(n));
+  $('resumen').innerHTML = dato('Valor actual', plata(ultimo.inversiones)) + dato('Ganancia total', signo(gan), color(gan)) + dato('Última rueda', signo(hoy), color(hoy));
+  $('fmira').hidden = pestana !== 'mira';
+  $('fnoti').hidden = pestana !== 'noticias';
+  $('ceds').className = pestana === 'noticias' ? 'feed' : 'ceds';
+  if (pestana === 'cartera') {
+    $('ceds').innerHTML = c.slice().sort((a, b) => b.valor - a.valor).map(x => `<article class="card ced">${cab(T(x), pildora(x.dia))}
+      <div class="grande">${plata(x.valor)}</div><div class="gris">${x.cantidad} CEDEARs a ${plata(x.precio)}</div>
+      <div class="datos">${dato('Precio promedio', plata(x.compra))}${dato('Ganancia', x.ganancia === '' ? '-' : `${signo(x.ganancia)} (${pct(x.gan)})`, color(x.gan))}</div>
+      ${eeuu(T(x))}</article>`).join('') || '<div class="card gris">Todavía no cargaste inversiones</div>';
+  } else if (pestana === 'mira') {
+    $('ceds').innerHTML = mira.map(x => {
+      const t = T(x), llego = x.objetivo && x.precio && x.precio <= x.objetivo;
+      return `<article class="card ced">${cab(t, pildora(x.dia))}
+        <div class="grande">${x.precio ? plata(x.precio) : 'Sin precio'}</div>
+        <div class="gris">${x.objetivo ? `Objetivo ${plata(x.objetivo)} · ${llego ? '<span class="mas">ya está en tu precio</span>' : x.precio ? 'falta que baje ' + pct((1 - x.objetivo / x.precio) * 100).replace('+', '') : ''}` : 'Sin precio objetivo'}</div>
+        ${eeuu(t)}<button type="button" class="mini quitar" data-t="${esc(t)}">Quitar</button></article>`;
+    }).join('') || '<div class="card gris">Agregá los CEDEARs que te interesa comprar</div>';
+    $('ceds').querySelectorAll('[data-t]').forEach(b => b.onclick = () => llamar('dejarDeSeguir', { ticker: b.dataset.t }));
+  } else pintarNoticias();
+}
+function hace(f) {
+  const h = Math.max(0, Math.round((Date.now() - f) / 36e5));
+  return h < 1 ? 'recién' : h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+}
+function pintarNoticias() {
+  const tickers = [...new Set([...ultimo.cartera, ...(ultimo.mira || [])].map(T))];
+  $('fnoti').innerHTML = ['', ...tickers].map(t => `<button type="button" data-e="${esc(t)}" class="${t === empresa ? 'on' : ''}">${esc(t || 'Todas')}</button>`).join('');
+  $('fnoti').querySelectorAll('button').forEach(b => b.onclick = () => { empresa = b.dataset.e; pintarCedears(); });
+  if (noticias === null) { $('ceds').innerHTML = '<div class="card gris">Buscando noticias…</div>'; return; }
+  const lista = tickers.filter(t => !empresa || t === empresa)
+    .flatMap(t => (noticias[t] || []).slice(0, empresa ? 4 : 2).map(n => ({ ...n, t })))
+    .filter(n => /^https:/.test(n.link)).sort((a, b) => b.fecha - a.fecha);
+  $('ceds').innerHTML = lista.map(n => {
+    const corte = n.titulo.lastIndexOf(' - ');
+    const titulo = corte > 0 ? n.titulo.slice(0, corte) : n.titulo, fuente = corte > 0 ? n.titulo.slice(corte + 3) : '';
+    return `<a class="card nota" href="${esc(n.link)}" target="_blank" rel="noopener">${avatar(n.t)}<div><div class="gris">${esc(n.t)} · ${esc(fuente)} · ${hace(n.fecha)}</div><div class="tit">${esc(titulo)}</div></div></a>`;
+  }).join('') || '<div class="card gris">Sin noticias recientes</div>';
 }
 async function cargarNoticias() {
   if (pidiendo || Date.now() - pedidoEn < 600000) return;
@@ -399,7 +463,7 @@ async function cinta() {
     const lista = m.lista || [];
     if (lista.length) {
       lista.forEach(x => cotizaciones[x.ticker] = x);
-      const html = `<span class="estado">${esc(m.estado)}</span>` + lista.map(x => `<span><b>${esc(x.ticker)}</b> US$ ${x.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} <em class="${color(x.var)}">${pct(x.var)}</em>${x.sesion ? `<small>${x.sesion}</small>` : ''}</span>`).join('');
+      const html = `<span class="estado">${esc(m.estado)}</span>` + lista.filter(x => !ultimo || ultimo.cartera.some(c => T(c) === x.ticker)).map(x => `<span><b>${esc(x.ticker)}</b> US$ ${x.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} <em class="${color(x.var)}">${pct(x.var)}</em>${x.sesion ? `<small>${x.sesion}</small>` : ''}</span>`).join('');
       const tira = html.repeat(Math.ceil(12 / lista.length));
       $('cinta').hidden = false;
       if (!$('cinta').firstChild) $('cinta').innerHTML = '<div></div>';
@@ -410,58 +474,11 @@ async function cinta() {
   actualizando = false;
 }
 document.addEventListener('visibilitychange', cinta);
-let evolucion = null, modo = 'estimado', diasRango = 90;
+let evolucion = null;
 async function cargarHistoria() {
-  try { evolucion = await enviar('historia'); pintarGrafico(); }
-  catch (e) { $('grafico').innerHTML = '<div class="gris">No se pudo cargar el gráfico</div>'; }
+  try { evolucion = await enviar('historia'); pintarPro(); }
+  catch (e) { aviso('No se pudo traer el historial: ' + e.message); }
 }
-function pintarGrafico() {
-  if (!evolucion) return;
-  $('gnota').textContent = modo === 'estimado'
-    ? 'Estimado: cuánto habrían valido tus CEDEARs de hoy en cada fecha. No incluye compras ni ventas pasadas.' + (evolucion.faltan.length ? ' Sin historial: ' + evolucion.faltan.join(', ') + '.' : '')
-    : 'Foto diaria de todo tu patrimonio. Incluye ingresos y gastos, así que no es solo rendimiento.';
-  const todos = evolucion[modo];
-  const desde = todos.length ? Date.parse(todos[todos.length - 1][0]) - diasRango * 864e5 : 0;
-  const p = todos.filter(x => Date.parse(x[0]) >= desde);
-  if (p.length < 2) {
-    $('grafico').innerHTML = `<div class="gris">${modo === 'real' ? 'Se guarda un dato por día: el gráfico aparece a partir del segundo.' : 'Todavía no hay datos para graficar.'}</div>`;
-    return;
-  }
-  const min = Math.min(...p.map(x => x[1])), max = Math.max(...p.map(x => x[1])), alto = max - min || 1;
-  const t0 = Date.parse(p[0][0]), ancho = Date.parse(p[p.length - 1][0]) - t0 || 1;
-  const px = x => (Date.parse(x[0]) - t0) / ancho * 600, py = x => 190 - (x[1] - min) / alto * 180;
-  const linea = p.map((x, i) => (i ? 'L' : 'M') + px(x).toFixed(1) + ' ' + py(x).toFixed(1)).join('');
-  const sube = p[p.length - 1][1] >= p[0][1], tono = sube ? '#34d399' : '#f87171';
-  $('grafico').innerHTML = `<div class="gval" id="gval"></div>
-    <svg class="linea" viewBox="0 0 600 200" preserveAspectRatio="none">
-      <path d="${linea}L600 200L0 200Z" fill="${tono}" opacity=".12"/>
-      <path d="${linea}" fill="none" stroke="${tono}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-      <line id="guia" y1="0" y2="200" stroke="#8b96b2" vector-effect="non-scaling-stroke" visibility="hidden"/>
-    </svg>
-    <div class="ejes"><span>${dia(p[0][0])}</span><span>mín. ${plata(min)} · máx. ${plata(max)}</span><span>${dia(p[p.length - 1][0])}</span></div>`;
-  const mostrar = x => {
-    const dif = x[1] - p[0][1];
-    $('gval').innerHTML = `${plata(x[1])}<small class="${color(dif)}">${dif < 0 ? '-' : '+'}${plata(Math.abs(dif))} (${pct(p[0][1] ? dif / p[0][1] * 100 : '')})</small><small class="gris">${dia(x[0])}</small>`;
-  };
-  mostrar(p[p.length - 1]);
-  const svg = $('grafico').querySelector('svg');
-  svg.onpointermove = svg.onpointerdown = e => {
-    const r = svg.getBoundingClientRect(), pos = (e.clientX - r.left) / r.width * 600;
-    const x = p.reduce((m, q) => Math.abs(px(q) - pos) < Math.abs(px(m) - pos) ? q : m);
-    $('guia').setAttribute('x1', px(x)); $('guia').setAttribute('x2', px(x)); $('guia').setAttribute('visibility', 'visible');
-    mostrar(x);
-  };
-  svg.onpointerleave = () => { $('guia').setAttribute('visibility', 'hidden'); mostrar(p[p.length - 1]); };
-}
-[['modos', b => modo = b.dataset.m], ['rangos', b => diasRango = Number(b.dataset.d)]].forEach(([id, elegir]) => {
-  $(id).onclick = e => {
-    if (e.target.tagName !== 'BUTTON') return;
-    elegir(e.target);
-    [...$(id).children].forEach(x => x.classList.toggle('on', x === e.target));
-    pintarGrafico();
-  };
-});
-$('ojo').addEventListener('click', pintarGrafico);
 const SECTORES = { DISN: 'Comunicación', NVDA: 'Tecnología', AAPL: 'Tecnología', MSFT: 'Tecnología', GOOGL: 'Comunicación', META: 'Comunicación',
   AMZN: 'Consumo discrecional', TGT: 'Consumo básico', PG: 'Consumo básico', KO: 'Consumo básico', V: 'Financiero', MA: 'Financiero',
   JPM: 'Financiero', AXP: 'Financiero', LLY: 'Salud', SDA: 'Consumo discrecional', SPY: 'Índice' };
@@ -514,6 +531,7 @@ function pintarPro() {
   $('descomp').innerHTML = '<table><tr><th></th><th>En pesos</th><th>Dólar CCL</th><th>En dólares</th></tr>' + renglon('Cartera', hoyPct) +
     c.map(x => renglon(x.ticker, x.dia === '' ? '' : Number(x.dia))).join('') + '</table>';
   if (!an) return;
+  const sinDatos = !evolucion || evolucion.estimado.length < 2;
 
   const mia = evolucion ? evolucion.estimado : [];
   const cartera = rinde(mia, diasAn), spy = rinde(an.spy, diasAn), dol = rinde(an.ccl, diasAn);
@@ -523,7 +541,9 @@ function pintarPro() {
   $('comparacion').innerHTML = fila('Tus CEDEARs (pesos)', var_(cartera)) + fila('S&P 500 (CEDEAR SPY)', var_(spy)) +
     fila(`Inflación (últimos ${inf.length} meses publicados)`, var_(inflacion)) + fila(`Cuenta remunerada (TNA ${an.tna}%)`, var_(cuenta)) +
     fila('Dólar CCL', var_(dol)) + fila('<b>Tus CEDEARs en dólares</b>', var_(enDolares(cartera, dol))) +
-    '<div class="gris">Usa tus tenencias de hoy aplicadas al pasado: es una estimación, no tu rendimiento real.</div>';
+    '<div class="gris">Usa tus tenencias de hoy aplicadas al pasado: es una estimación, no tu rendimiento real.</div>' +
+    (sinDatos ? '<div class="alerta-roja">No llegó el historial de precios, por eso tus CEDEARs aparecen con "-".</div>'
+      : evolucion.faltan.length ? `<div class="alerta-roja">Sin historial suficiente: ${esc(evolucion.faltan.join(', '))}</div>` : '');
 
   // caída máxima y beta contra SPY, último año
   let pico = 0, peor = 0;
@@ -545,8 +565,6 @@ function pintarPro() {
   $('alertas').innerHTML = an.alertas.map((x, i) => fila(`<b>${esc(x.ticker)}</b> ${x.cond === 'sube' ? 'sube a' : 'baja a'} ${plata(x.precio)}<br><span class="gris">${x.estado === 'SI' ? 'Activa' : 'Ya avisada'}</span>`,
     `<button type="button" class="mini" data-i="${i}">Borrar</button>`)).join('') || '<div class="gris">Sin alertas</div>';
   $('alertas').querySelectorAll('[data-i]').forEach(b => b.onclick = () => pedirAnalisis('borrarAlerta', an.alertas[b.dataset.i]));
-  $('agenda').innerHTML = '<table><tr><th></th><th>Próximo balance</th><th>Último dividendo</th></tr>' + an.agenda.map(x =>
-    `<tr><td>${esc(x.ticker)}</td><td>${x.balance ? dia(x.balance) : '-'}</td><td>${x.dividendo ? `US$ ${x.dividendo.monto.toFixed(2)}<br><span class="gris">${dia(x.dividendo.fecha)}</span>` : '-'}</td></tr>`).join('') + '</table>';
 }
 async function pedirAnalisis(accion, datos, ok) {
   aviso('Un segundo…');
@@ -558,7 +576,7 @@ async function cargarAnalisis() {
   anPedido = Date.now();
   if (!evolucion) await cargarHistoria();
   try { an = await enviar('analisis'); pintarPro(); }
-  catch (e) { anPedido = 0; aviso('Error: ' + e.message); }
+  catch (e) { anPedido = 0; aviso('Error: ' + e.message); $('comparacion').textContent = 'No se pudo cargar: ' + e.message; }
 }
 async function cargarDolar() {
   if (document.hidden) return;
@@ -578,8 +596,43 @@ $('limite').onchange = () => {
 $('aagregar').onclick = () => pedirAnalisis('alerta', { ticker: $('aticker').value, cond: $('acond').value, precio: aNumero($('aprecio').value) },
   () => { $('aticker').value = $('aprecio').value = ''; aviso('Alerta creada ✔'); });
 $('ojo').addEventListener('click', pintarPro);
+let cal = null;
+function pintarCalendario() {
+  if (!cal) return;
+  $('calclave').hidden = !cal.falta;
+  if (cal.falta) { $('cal').innerHTML = ''; return; }
+  const tengo = new Set(((ultimo || {}).cartera || []).map(T));
+  const con = cal.lista.filter(x => x.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  let mes = '';
+  $('cal').innerHTML = con.map(x => {
+    const f = new Date(x.fecha + 'T12:00:00'), m = f.toLocaleDateString('es-AR', {month: 'long', year: 'numeric'});
+    const titulo = m !== mes ? `<h3>${mes = m}</h3>` : '';
+    return titulo + `<div class="card evento"><div class="fecha"><b>${f.getDate()}</b>${f.toLocaleDateString('es-AR', {weekday: 'short'})}</div>${cab(x.ticker,
+      `<div class="der"><span class="pill ${tengo.has(x.ticker) ? 'p-ok' : 'p-mira'}">${tengo.has(x.ticker) ? 'En cartera' : 'En la mira'}</span><span class="gris">${x.momento === 'bmo' ? 'Antes de la apertura' : x.momento === 'amc' ? 'Después del cierre' : 'Horario a confirmar'}</span></div>`)}</div>`;
+  }).join('') + (cal.lista.length > con.length ? `<p class="gris">Sin fecha publicada: ${esc(cal.lista.filter(x => !x.fecha).map(x => x.ticker).join(', '))}</p>` : '')
+    || '<div class="card gris">No hay balances para mostrar</div>';
+}
+async function cargarCalendario() {
+  try { cal = await enviar('calendario'); pintarCalendario(); }
+  catch (e) { $('cal').textContent = 'No se pudo cargar: ' + e.message; }
+}
+$('fguardar').onclick = async () => {
+  try { aviso('Un segundo…'); cal = await enviar('claveBalances', { token: $('ftoken').value }); $('ftoken').value = ''; aviso('Listo ✔'); pintarCalendario(); }
+  catch (e) { aviso('Error: ' + e.message); }
+};
+$('pest').onclick = e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  pestana = e.target.dataset.p;
+  [...$('pest').children].forEach(x => x.classList.toggle('on', x === e.target));
+  pintarCedears();
+};
+$('fmira').onsubmit = e => {
+  e.preventDefault();
+  llamar('seguir', { ticker: $('mticker').value, objetivo: aNumero($('mobjetivo').value) },
+    () => { $('mticker').value = $('mobjetivo').value = ''; pedidoEn = 0; cargarNoticias(); cinta(); aviso('Agregado ✔'); });
+};
 ir();
-llamar('datos', undefined, () => { cargarHistoria().then(pintarPro); cinta(); cargarDolar(); setInterval(cargarDolar, 300000); setInterval(cinta, 30000); });
+llamar('datos', undefined, () => { cargarHistoria(); cinta(); cargarDolar(); setInterval(cargarDolar, 300000); setInterval(cinta, 30000); });
 </script>
 </body>
 </html>
