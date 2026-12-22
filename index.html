@@ -65,10 +65,23 @@ button:disabled{opacity:.5}
  #cartera{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
  #cartera .fila,#cartera .fila:first-child,#cartera .fila:last-child{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0e1527}
 }
+.cinta{overflow:hidden;white-space:nowrap;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;padding:11px 0;font-size:.85rem}
+.cinta div{display:inline-block;animation:girar 45s linear infinite}
+.cinta:hover div{animation-play-state:paused}
+.cinta span{margin:0 16px}.cinta small{color:#fbbf24;margin-left:4px}
+@keyframes girar{to{transform:translateX(-50%)}}
+.filtros{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:4px}
+.filtros button,.mini{width:auto;flex:none;margin:0;padding:6px 11px;font-size:.75rem;border-radius:99px;background:transparent;border:1px solid var(--line);color:var(--mut)}
+.filtros button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.mini{margin-left:8px;color:var(--tx)}
+#ultimos{max-height:420px;overflow-y:auto;margin-bottom:18px}
+.cinta em{font-style:normal}
+.filtros{flex-wrap:wrap}
 </style>
 </head>
 <body>
 <header><h1><img src="icono.png?v=2" alt="" width="34" height="34" style="border-radius:9px;vertical-align:middle;margin-right:10px">Fran's <span style="color:#4f7cff">Financies</span></h1><button type="button" class="sec icono" id="ojo">Ocultar montos</button></header>
+<div class="cinta" id="cinta" hidden></div>
 <main class="tablero">
 <section class="s-hero"><div class="card hero">
   <div class="gris">Patrimonio total</div><div class="total" id="total">Cargando…</div>
@@ -95,7 +108,15 @@ button:disabled{opacity:.5}
 </section>
 <section class="s-inv"><h3>Inversiones · <span id="inv">–</span></h3><div class="card"><div id="cartera"></div><button type="button" class="sec" id="ref">Actualizar precios</button></div></section>
 <section class="s-der"><h3>Cuentas</h3><div class="card" id="cuentas"></div>
-<h3>Últimos movimientos</h3><div class="card" id="ultimos"></div></section>
+<h3>Movimientos</h3><div class="filtros" id="filtros"></div><div class="card" id="ultimos"></div>
+<h3>Me deben · <span id="porcobrar">–</span></h3>
+<div class="card"><div id="deudores"></div>
+  <input id="dpersona" placeholder="¿Quién te debe?"><input id="dmonto" type="text" inputmode="decimal" placeholder="Cuánto $">
+  <label>Cuándo creés que te paga (opcional)</label><input id="dfecha" type="date">
+  <label>¿La plata sale ahora de una cuenta?</label><select id="dcuenta"></select>
+  <button type="button" id="dagregar">Agregar deuda</button>
+  <div class="gris" id="daviso"></div>
+</div></section>
 </main>
 <button type="button" class="sec icono" id="borrar" style="display:block;margin:22px auto 0">Cambiar link o clave</button>
 
@@ -152,14 +173,57 @@ function pintar(d) {
       `<b>${esc(c.ticker)}</b> <span class="gris">${Math.round(peso)}%</span><div class="barra"><i style="width:${peso}%"></i></div>`,
       `${plata(c.valor)}<br><span class="gris">hoy <span class="${color(c.dia)}">${pct(c.dia)}</span> · total <span class="${color(c.gan)}">${pct(c.gan)}</span></span>`);
   }).join('') || '<div class="gris">Todavía no cargaste inversiones</div>';
-  $('ultimos').innerHTML = d.ultimos.map(m => fila(
+  pintarMovimientos();
+  pintarDeudas(d);
+}
+const FILTROS = { Todos: null, Egresos: ['Egreso'], Ingresos: ['Ingreso'], Transferencias: ['Transferencia sale', 'Transferencia entra'],
+  Compras: ['Compra'], Ventas: ['Venta'], Rendimientos: ['Rendimiento'], Deudas: ['Préstamo', 'Cobro'] };
+let filtro = 'Todos';
+function pintarMovimientos() {
+  if (!ultimo) return;
+  const lista = ultimo.ultimos.filter(m => !FILTROS[filtro] || FILTROS[filtro].includes(m.tipo)).slice(0, 50);
+  $('ultimos').innerHTML = lista.map(m => fila(
     `${esc(m.cat)}<br><span class="gris">${m.fecha} · ${esc(m.cuenta)}</span>`,
-    (m.signo > 0 ? '+' : '-') + plata(m.monto), m.signo > 0 ? 'mas' : 'menos')).join('') || '<div class="gris">Sin movimientos todavía</div>';
+    (m.signo > 0 ? '+' : '-') + plata(m.monto), m.signo > 0 ? 'mas' : 'menos')).join('') || '<div class="gris">No hay movimientos de este tipo</div>';
+}
+Object.keys(FILTROS).forEach(n => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = n; b.className = n === filtro ? 'on' : '';
+  b.onclick = () => {
+    filtro = n;
+    [...$('filtros').children].forEach(x => x.classList.toggle('on', x === b));
+    pintarMovimientos();
+  };
+  $('filtros').appendChild(b);
+});
+const dia = f => f.split('-').reverse().join('/');
+function pintarDeudas(d) {
+  const lista = (d.deudas || []).slice().sort((a, b) => (a.fecha || '9999').localeCompare(b.fecha || '9999'));
+  const falta = lista.reduce((s, x) => s + x.falta, 0);
+  $('porcobrar').textContent = plata(falta);
+  let acumulado = d.total;
+  $('deudores').innerHTML = lista.map((x, i) => {
+    acumulado += x.falta;
+    return fila(`${esc(x.persona)} <span class="gris">${x.fecha ? dia(x.fecha) : 'sin fecha'}</span><br><span class="gris">Cuando pague vas a tener ${plata(acumulado)}</span>`,
+      `${plata(x.falta)}<button type="button" class="mini" data-i="${i}">Me pagó</button>`);
+  }).join('') + (lista.length ? fila('<b>Patrimonio cuando cobres todo</b>', plata(d.total + falta), 'mas') : '<div class="gris">Nadie te debe plata</div>');
+  $('deudores').querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const x = lista[b.dataset.i];
+    const monto = aNumero(prompt(`¿Cuánto te pagó ${x.persona}?`, String(x.falta).replace('.', ',')) || '');
+    if (!monto) return;
+    const nombres = d.listaCuentas.map(c => c.nombre);
+    const n = prompt('¿A qué cuenta entró?\n' + nombres.map((c, i) => `${i + 1}. ${c}`).join('\n') + '\n\nEscribí el número');
+    if (!nombres[n - 1]) return;
+    llamar('cobrar', { fila: x.fila, persona: x.persona, monto: monto, cuenta: nombres[n - 1] });
+  });
+  const antes = $('dcuenta').value;
+  $('dcuenta').innerHTML = '<option value="">No, ya estaba descontada</option>' + d.listaCuentas.map(c => `<option>${esc(c.nombre)}</option>`).join('');
+  $('dcuenta').value = antes;
 }
 function llamar(fn, arg, ok) {
   $('guardar').disabled = $('ref').disabled = true;
   $('aviso').textContent = 'Un segundo…';
-  const fin = msg => { $('guardar').disabled = $('ref').disabled = false; $('aviso').textContent = msg; };
+  const fin = msg => { $('guardar').disabled = $('ref').disabled = false; $('aviso').textContent = $('daviso').textContent = msg; };
   enviar(fn, arg)
     .then(d => { pintar(d); fin(''); if (ok) ok(); })
     .catch(e => { fin('Error: ' + e.message); if (!ultimo) $('total').textContent = '–'; });
@@ -211,8 +275,25 @@ $('form').onsubmit = e => {
   });
 };
 $('ref').onclick = () => llamar('refrescar');
+$('dagregar').onclick = () => {
+  llamar('deuda', { persona: $('dpersona').value, monto: aNumero($('dmonto').value), fecha: $('dfecha').value, cuenta: $('dcuenta').value },
+    () => { $('dpersona').value = $('dmonto').value = $('dfecha').value = ''; });
+};
+async function cinta() {
+  if (document.hidden) return;
+  try {
+    const lista = await enviar('mercado');
+    if (!lista.length) return;
+    const html = lista.map(x => `<span><b>${esc(x.ticker)}</b> US$ ${x.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} <em class="${color(x.var)}">${pct(x.var)}</em>${x.sesion ? `<small>${x.sesion}</small>` : ''}</span>`).join('');
+    const veces = Math.ceil(12 / lista.length);
+    const tira = html.repeat(veces);
+    $('cinta').hidden = false;
+    if (!$('cinta').firstChild) $('cinta').innerHTML = '<div></div>';
+    $('cinta').firstChild.innerHTML = tira + tira;
+  } catch (e) { console.warn(e); }
+}
 mostrarCampos();
-llamar('datos');
+llamar('datos', undefined, () => { cinta(); setInterval(cinta, 60000); });
 </script>
 </body>
 </html>
