@@ -97,6 +97,12 @@ nav a.marca{padding:2px 8px 16px;border-radius:0;font-weight:700}
 .noticia{display:block;padding:10px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:.83rem;line-height:1.35}
 .cinta .estado{color:#fbbf24;font-weight:700}
 .tablero>section.ancha{grid-column:1/-1}
+.rangos{display:flex;gap:6px;margin:10px 0}
+.rangos button{width:auto;flex:1;margin:0;padding:7px;font-size:.75rem;background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:99px}
+.rangos button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.gval{font-size:1.5rem;font-weight:700}.gval small{font-size:.85rem;margin-left:8px}
+svg.linea{display:block;width:100%;height:220px;touch-action:pan-y}
+.ejes{display:flex;justify-content:space-between;color:var(--mut);font-size:.72rem;margin-top:4px}
 </style>
 </head>
 <body>
@@ -113,6 +119,12 @@ nav a.marca{padding:2px 8px 16px;border-radius:0;font-weight:700}
     <div>Me deben<b id="md">–</b></div><div>Debo<b id="db">–</b></div><div>Neto (con deudas)<b id="neto">–</b></div></div>
 </div></section>
 <section class="s-dist" data-vista="inicio"><div class="card"><div class="dist"><div class="dona" id="dona"></div><div class="ley" id="ley"></div></div></div></section>
+<section class="ancha" data-vista="inicio"><h3>Evolución</h3><div class="card">
+  <div class="rangos" id="modos"><button type="button" data-m="estimado" class="on">Mis CEDEARs</button><button type="button" data-m="real">Patrimonio real</button></div>
+  <div id="grafico"><div class="gris">Cargando gráfico…</div></div>
+  <div class="rangos" id="rangos"><button type="button" data-d="30">1 mes</button><button type="button" data-d="90" class="on">3 meses</button><button type="button" data-d="180">6 meses</button><button type="button" data-d="365">1 año</button></div>
+  <div class="gris" id="gnota"></div>
+</div></section>
 <section data-vista="inicio"><h3>Inversiones · <span id="inv">–</span></h3><div class="card"><div id="cartera"></div><button type="button" class="sec" id="ref">Actualizar precios</button></div></section>
 <section class="s-der" data-vista="inicio"><h3>Cuentas</h3><div class="card" id="cuentas"></div>
   <h3>Últimos movimientos</h3><div class="card" id="recientes"></div>
@@ -371,8 +383,60 @@ async function cinta() {
   actualizando = false;
 }
 document.addEventListener('visibilitychange', cinta);
+let evolucion = null, modo = 'estimado', diasRango = 90;
+async function cargarHistoria() {
+  try { evolucion = await enviar('historia'); pintarGrafico(); }
+  catch (e) { $('grafico').innerHTML = '<div class="gris">No se pudo cargar el gráfico</div>'; }
+}
+function pintarGrafico() {
+  if (!evolucion) return;
+  $('gnota').textContent = modo === 'estimado'
+    ? 'Estimado: cuánto habrían valido tus CEDEARs de hoy en cada fecha. No incluye compras ni ventas pasadas.' + (evolucion.faltan.length ? ' Sin historial: ' + evolucion.faltan.join(', ') + '.' : '')
+    : 'Foto diaria de todo tu patrimonio. Incluye ingresos y gastos, así que no es solo rendimiento.';
+  const todos = evolucion[modo];
+  const desde = todos.length ? Date.parse(todos[todos.length - 1][0]) - diasRango * 864e5 : 0;
+  const p = todos.filter(x => Date.parse(x[0]) >= desde);
+  if (p.length < 2) {
+    $('grafico').innerHTML = `<div class="gris">${modo === 'real' ? 'Se guarda un dato por día: el gráfico aparece a partir del segundo.' : 'Todavía no hay datos para graficar.'}</div>`;
+    return;
+  }
+  const min = Math.min(...p.map(x => x[1])), max = Math.max(...p.map(x => x[1])), alto = max - min || 1;
+  const t0 = Date.parse(p[0][0]), ancho = Date.parse(p[p.length - 1][0]) - t0 || 1;
+  const px = x => (Date.parse(x[0]) - t0) / ancho * 600, py = x => 190 - (x[1] - min) / alto * 180;
+  const linea = p.map((x, i) => (i ? 'L' : 'M') + px(x).toFixed(1) + ' ' + py(x).toFixed(1)).join('');
+  const sube = p[p.length - 1][1] >= p[0][1], tono = sube ? '#34d399' : '#f87171';
+  $('grafico').innerHTML = `<div class="gval" id="gval"></div>
+    <svg class="linea" viewBox="0 0 600 200" preserveAspectRatio="none">
+      <path d="${linea}L600 200L0 200Z" fill="${tono}" opacity=".12"/>
+      <path d="${linea}" fill="none" stroke="${tono}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <line id="guia" y1="0" y2="200" stroke="#8b96b2" vector-effect="non-scaling-stroke" visibility="hidden"/>
+    </svg>
+    <div class="ejes"><span>${dia(p[0][0])}</span><span>mín. ${plata(min)} · máx. ${plata(max)}</span><span>${dia(p[p.length - 1][0])}</span></div>`;
+  const mostrar = x => {
+    const dif = x[1] - p[0][1];
+    $('gval').innerHTML = `${plata(x[1])}<small class="${color(dif)}">${dif < 0 ? '-' : '+'}${plata(Math.abs(dif))} (${pct(p[0][1] ? dif / p[0][1] * 100 : '')})</small><small class="gris">${dia(x[0])}</small>`;
+  };
+  mostrar(p[p.length - 1]);
+  const svg = $('grafico').querySelector('svg');
+  svg.onpointermove = svg.onpointerdown = e => {
+    const r = svg.getBoundingClientRect(), pos = (e.clientX - r.left) / r.width * 600;
+    const x = p.reduce((m, q) => Math.abs(px(q) - pos) < Math.abs(px(m) - pos) ? q : m);
+    $('guia').setAttribute('x1', px(x)); $('guia').setAttribute('x2', px(x)); $('guia').setAttribute('visibility', 'visible');
+    mostrar(x);
+  };
+  svg.onpointerleave = () => { $('guia').setAttribute('visibility', 'hidden'); mostrar(p[p.length - 1]); };
+}
+[['modos', b => modo = b.dataset.m], ['rangos', b => diasRango = Number(b.dataset.d)]].forEach(([id, elegir]) => {
+  $(id).onclick = e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    elegir(e.target);
+    [...$(id).children].forEach(x => x.classList.toggle('on', x === e.target));
+    pintarGrafico();
+  };
+});
+$('ojo').addEventListener('click', pintarGrafico);
 ir();
-llamar('datos', undefined, () => { cinta(); setInterval(cinta, 30000); });
+llamar('datos', undefined, () => { cargarHistoria(); cinta(); setInterval(cinta, 30000); });
 </script>
 </body>
 </html>
