@@ -103,6 +103,13 @@ nav a.marca{padding:2px 8px 16px;border-radius:0;font-weight:700}
 .gval{font-size:1.5rem;font-weight:700}.gval small{font-size:.85rem;margin-left:8px}
 svg.linea{display:block;width:100%;height:220px;touch-action:pan-y}
 .ejes{display:flex;justify-content:space-between;color:var(--mut);font-size:.72rem;margin-top:4px}
+.dolares{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dolares .card{padding:11px 13px;font-size:.75rem;color:var(--mut)}.dolares b{display:block;font-size:1.05rem;color:var(--tx);margin:2px 0}
+.podio{display:grid;grid-template-columns:1fr 1fr;gap:16px}.podio div div{display:flex;justify-content:space-between;padding:3px 0;font-size:.88rem}
+table{width:100%;border-collapse:collapse;font-size:.83rem}th,td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:.72rem}
+.tablero h3+.card+h3{margin-top:16px}
+.alerta-roja{color:#fbbf24;font-size:.82rem;margin-top:8px}
 </style>
 </head>
 <body>
@@ -112,9 +119,12 @@ svg.linea{display:block;width:100%;height:220px;touch-action:pan-y}
 <div class="cinta" id="cinta" hidden></div>
 <h2 id="titulo"></h2>
 <main class="tablero">
+<section class="ancha" data-vista="inicio"><div class="dolares" id="dolares"></div></section>
+<section class="ancha" data-vista="inicio"><div class="card podio" id="podio"></div></section>
 <section class="s-hero" data-vista="inicio"><div class="card hero">
   <div class="gris">Patrimonio total</div><div class="total" id="total">Cargando…</div>
   <div id="dia"></div>
+  <div id="enusd" class="gris"></div>
   <div class="stats"><div>Ingresos del mes<b id="ing">–</b></div><div>Egresos del mes<b id="egr">–</b></div><div>Rendimientos<b id="ren">–</b></div>
     <div>Me deben<b id="md">–</b></div><div>Debo<b id="db">–</b></div><div>Neto (con deudas)<b id="neto">–</b></div></div>
 </div></section>
@@ -133,7 +143,7 @@ svg.linea{display:block;width:100%;height:220px;touch-action:pan-y}
 <section data-vista="Egreso Ingreso Transferencia Compra Venta"><form class="card" id="form">
   <div data-para="Egreso Ingreso Transferencia"><input id="monto" type="text" autocomplete="off" inputmode="decimal" placeholder="Monto $"></div>
   <div data-para="Egreso Ingreso"><label>Categoría</label><select id="categoria"></select></div>
-  <div data-para="Compra Venta"><input id="ticker" placeholder="Ticker (ej: AAPL)" autocapitalize="characters"><input id="cantidad" type="text" autocomplete="off" inputmode="decimal" placeholder="Cantidad"><input id="precio" type="text" autocomplete="off" inputmode="decimal" placeholder="Precio por unidad $"></div>
+  <div data-para="Compra Venta"><input id="ticker" placeholder="Ticker (ej: AAPL)" autocapitalize="characters"><input id="cantidad" type="text" autocomplete="off" inputmode="decimal" placeholder="Cantidad"><input id="precio" type="text" autocomplete="off" inputmode="decimal" placeholder="Precio por unidad $"><input id="comision" type="text" autocomplete="off" inputmode="decimal" placeholder="Comisión total $ (opcional)"></div>
   <label>Cuenta</label><select id="cuenta"></select>
   <div data-para="Transferencia"><label>Hacia</label><select id="destino"></select></div>
   <input id="nota" placeholder="Nota (opcional)">
@@ -141,6 +151,20 @@ svg.linea{display:block;width:100%;height:220px;touch-action:pan-y}
 </form></section>
 
 <section class="ancha" data-vista="cedears"><div class="ceds" id="ceds"></div></section>
+<section class="ancha" data-vista="analisis"><h3>Tu cartera contra referencias</h3><div class="card">
+  <div class="rangos" id="arangos"><button type="button" data-d="30">1 mes</button><button type="button" data-d="90" class="on">3 meses</button><button type="button" data-d="180">6 meses</button><button type="button" data-d="365">1 año</button></div>
+  <div id="comparacion" class="gris">Calculando…</div></div></section>
+<section data-vista="analisis"><h3>Hoy: acción o dólar</h3><div class="card" id="descomp"></div></section>
+<section data-vista="analisis"><h3>Riesgo</h3><div class="card" id="riesgo"></div>
+  <h3>Resultado total</h3><div class="card" id="resultado"></div></section>
+<section data-vista="analisis"><h3>Concentración</h3><div class="card"><label>Avisarme si una acción supera (%)</label><input id="limite" type="number" min="1" max="100"><div id="conc"></div></div></section>
+<section data-vista="analisis"><h3>Sectores</h3><div class="card" id="sectores"></div></section>
+<section data-vista="alertas"><h3>Alertas de precio</h3><div class="card"><div id="alertas"></div>
+  <input id="aticker" placeholder="Ticker (de tu cartera o cualquier CEDEAR)" autocapitalize="characters">
+  <select id="acond"><option value="sube">Avisar si sube a</option><option value="baja">Avisar si baja a</option></select>
+  <input id="aprecio" type="text" inputmode="decimal" placeholder="Precio del CEDEAR $"><button type="button" id="aagregar">Crear alerta</button>
+  <div class="gris">Se revisa cada hora y te llega un mail.</div></div></section>
+<section data-vista="alertas"><h3>Balances y dividendos</h3><div class="card" id="agenda">Cargando…</div></section>
 <section data-vista="meDeben debo"><div class="card"><div id="deudores"></div></div></section>
 <section data-vista="meDeben debo"><div class="card">
   <input id="dpersona"><input id="dmonto" type="text" autocomplete="off" inputmode="decimal" placeholder="Cuánto $">
@@ -208,6 +232,7 @@ function pintar(d) {
   pintarListas();
   pintarDeudas();
   pintarCedears();
+  pintarPro();
 }
 let temporizador;
 function aviso(t) {
@@ -216,7 +241,7 @@ function aviso(t) {
   if (t) temporizador = setTimeout(() => $('toast').textContent = '', 6000);
 }
 
-const VISTAS = { inicio: 'Inicio', cedears: 'Mis CEDEARs', Egreso: 'Egresos', Ingreso: 'Ingresos', Transferencia: 'Transferencias', Compra: 'Compras', Venta: 'Ventas',
+const VISTAS = { inicio: 'Inicio', cedears: 'Mis CEDEARs', analisis: 'Análisis', alertas: 'Alertas y agenda', Egreso: 'Egresos', Ingreso: 'Ingresos', Transferencia: 'Transferencias', Compra: 'Compras', Venta: 'Ventas',
   Rendimiento: 'Rendimientos', meDeben: 'Me deben', debo: 'Debo' };
 const TIPOS = { Egreso: ['Egreso'], Ingreso: ['Ingreso'], Transferencia: ['Transferencia sale', 'Transferencia entra'], Compra: ['Compra'],
   Venta: ['Venta'], Rendimiento: ['Rendimiento'], meDeben: ['Préstamo', 'Cobro'], debo: ['Préstamo recibido', 'Pago deuda'] };
@@ -304,6 +329,8 @@ function ir() {
   $('dpersona').value = $('dmonto').value = $('dfecha').value = '';
   menu(false);
   pintarCedears();
+  if (vista === 'analisis' || vista === 'alertas') cargarAnalisis();
+  pintarPro();
   if (vista === 'cedears') cargarNoticias();
   pintarListas();
   pintarDeudas();
@@ -325,9 +352,9 @@ $('form').onsubmit = e => {
   e.preventDefault();
   const d = { tipo: vista };
   ['categoria', 'cuenta', 'destino', 'ticker', 'nota'].forEach(id => d[id] = $(id).value);
-  ['monto', 'cantidad', 'precio'].forEach(id => d[id] = aNumero($(id).value));
+  ['monto', 'cantidad', 'precio', 'comision'].forEach(id => d[id] = aNumero($(id).value));
   llamar('registrar', d, () => {
-    ['monto', 'ticker', 'cantidad', 'precio', 'nota'].forEach(id => $(id).value = '');
+    ['monto', 'ticker', 'cantidad', 'precio', 'comision', 'nota'].forEach(id => $(id).value = '');
     aviso('Guardado ✔');
   });
 };
@@ -435,8 +462,124 @@ function pintarGrafico() {
   };
 });
 $('ojo').addEventListener('click', pintarGrafico);
+const SECTORES = { DISN: 'Comunicación', NVDA: 'Tecnología', AAPL: 'Tecnología', MSFT: 'Tecnología', GOOGL: 'Comunicación', META: 'Comunicación',
+  AMZN: 'Consumo discrecional', TGT: 'Consumo básico', PG: 'Consumo básico', KO: 'Consumo básico', V: 'Financiero', MA: 'Financiero',
+  JPM: 'Financiero', AXP: 'Financiero', LLY: 'Salud', SDA: 'Consumo discrecional', SPY: 'Índice' };
+let dolares = null, an = null, anPedido = 0, diasAn = 90;
+let limite = 20;
+try { limite = Number(localStorage.getItem('limite')) || 20; } catch (e) {}
+const tk = c => String(c.ticker).trim().toUpperCase();
+const var_ = n => `<span class="${color(n)}">${pct(n)}</span>`;
+const usd = n => oculto ? 'US$ ••••' : 'US$ ' + Number(n).toLocaleString('es-AR', {maximumFractionDigits: 0});
+// rendimiento en % de una serie [fecha, valor] en los últimos n días
+function rinde(serie, dias) {
+  if (!serie || serie.length < 2) return '';
+  const fin = serie[serie.length - 1], desde = Date.parse(fin[0]) - dias * 864e5;
+  const ini = serie.find(x => Date.parse(x[0]) >= desde);
+  return ini && ini !== fin ? (fin[1] / ini[1] - 1) * 100 : '';
+}
+function enDolares(pesos, dolarPct) { return pesos === '' || dolarPct === '' || pesos == null ? '' : ((1 + pesos / 100) / (1 + dolarPct / 100) - 1) * 100; }
+
+function pintarDolar() {
+  if (!dolares) return;
+  const caja = (n, x) => `<div class="card">Dólar ${n}<b>${x ? '$ ' + x.venta.toLocaleString('es-AR', {maximumFractionDigits: 0}) : '-'}</b>hoy ${var_(x ? x.var : '')}</div>`;
+  const ccl = dolares.ccl;
+  $('dolares').innerHTML = caja('MEP', dolares.mep) + caja('CCL', ccl) +
+    `<div class="card">Inversiones en US$<b>${ultimo && ccl ? usd(ultimo.inversiones / ccl.venta) : '-'}</b>al CCL</div>`;
+  $('enusd').textContent = ultimo && ccl ? `Patrimonio ≈ ${usd(ultimo.total / ccl.venta)} (CCL)` : '';
+}
+function pintarPodio() {
+  const l = ultimo.cartera.filter(c => c.dia !== '').sort((a, b) => b.dia - a.dia);
+  const col = (t, x) => `<div><span class="gris">${t}</span>${x.map(c => `<div><b>${esc(c.ticker)}</b>${var_(c.dia)}</div>`).join('') || '<div class="gris">-</div>'}</div>`;
+  $('podio').innerHTML = col('Mejores de hoy', l.filter(c => c.dia > 0).slice(0, 3)) + col('Peores de hoy', l.filter(c => c.dia < 0).slice(-3).reverse());
+}
+function pintarPro() {
+  pintarDolar();
+  if (!ultimo) return;
+  pintarPodio();
+  const c = ultimo.cartera, total = ultimo.inversiones || 1;
+  const pesos = c.slice().sort((a, b) => b.valor - a.valor).map(x => ({ t: tk(x), p: x.valor / total * 100 }));
+  $('limite').value = limite;
+  $('conc').innerHTML = pesos.filter(x => x.p > limite).map(x => `<div class="alerta-roja">⚠ ${esc(x.t)} es el ${Math.round(x.p)}% de tu cartera</div>`).join('')
+    || '<div class="gris">Ninguna acción supera tu límite</div>';
+  const sec = {};
+  pesos.forEach(x => sec[SECTORES[x.t] || 'Otros'] = (sec[SECTORES[x.t] || 'Otros'] || 0) + x.p);
+  $('sectores').innerHTML = Object.entries(sec).sort((a, b) => b[1] - a[1]).map(([n, p]) =>
+    fila(`${n}<div class="barra"><i style="width:${p}%"></i></div>`, Math.round(p) + '%')).join('');
+
+  const ccl = dolares && dolares.ccl ? dolares.ccl.var : '';
+  const hoy = c.reduce((s, x) => x.dia === '' ? s : s + x.valor * x.dia / (100 + Number(x.dia)), 0);
+  const hoyPct = c.length ? hoy / (total - hoy) * 100 : '';
+  const renglon = (n, p) => `<tr><td>${esc(n)}</td><td>${var_(p)}</td><td>${var_(p === '' ? '' : ccl)}</td><td>${var_(enDolares(p, ccl))}</td></tr>`;
+  $('descomp').innerHTML = '<table><tr><th></th><th>En pesos</th><th>Dólar CCL</th><th>En dólares</th></tr>' + renglon('Cartera', hoyPct) +
+    c.map(x => renglon(x.ticker, x.dia === '' ? '' : Number(x.dia))).join('') + '</table>';
+  if (!an) return;
+
+  const mia = evolucion ? evolucion.estimado : [];
+  const cartera = rinde(mia, diasAn), spy = rinde(an.spy, diasAn), dol = rinde(an.ccl, diasAn);
+  const meses = Math.round(diasAn / 30), inf = an.inflacion.slice(-meses);
+  const inflacion = inf.length ? (inf.reduce((s, x) => s * (1 + x.valor / 100), 1) - 1) * 100 : '';
+  const cuenta = an.tna ? (Math.pow(1 + an.tna / 36500, diasAn) - 1) * 100 : '';
+  $('comparacion').innerHTML = fila('Tus CEDEARs (pesos)', var_(cartera)) + fila('S&P 500 (CEDEAR SPY)', var_(spy)) +
+    fila(`Inflación (últimos ${inf.length} meses publicados)`, var_(inflacion)) + fila(`Cuenta remunerada (TNA ${an.tna}%)`, var_(cuenta)) +
+    fila('Dólar CCL', var_(dol)) + fila('<b>Tus CEDEARs en dólares</b>', var_(enDolares(cartera, dol))) +
+    '<div class="gris">Usa tus tenencias de hoy aplicadas al pasado: es una estimación, no tu rendimiento real.</div>';
+
+  // caída máxima y beta contra SPY, último año
+  let pico = 0, peor = 0;
+  mia.forEach(x => { pico = Math.max(pico, x[1]); peor = Math.min(peor, (x[1] / pico - 1) * 100); });
+  const s = new Map(an.spy), comun = mia.filter(x => s.has(x[0])), a_ = [], b_ = [];
+  for (let i = 1; i < comun.length; i++) { a_.push(comun[i][1] / comun[i - 1][1] - 1); b_.push(s.get(comun[i][0]) / s.get(comun[i - 1][0]) - 1); }
+  const media = v => v.reduce((t, x) => t + x, 0) / v.length, ma = media(a_), mb = media(b_);
+  const beta = a_.length > 30 ? a_.reduce((t, x, i) => t + (x - ma) * (b_[i] - mb), 0) / b_.reduce((t, x) => t + (x - mb) ** 2, 0) : null;
+  $('riesgo').innerHTML = fila('Peor caída desde un máximo (1 año)', mia.length ? var_(peor) : '-') +
+    fila('Beta contra S&P 500', beta === null ? '-' : beta.toLocaleString('es-AR', {maximumFractionDigits: 2})) +
+    '<div class="gris">Beta mayor a 1: se mueve más que el mercado.</div>';
+
+  const sinVender = c.reduce((t, x) => t + Number(x.ganancia || 0), 0);
+  const signo = n => `<span class="${color(n)}">${n < 0 ? '-' : ''}${plata(Math.abs(n))}</span>`;
+  $('resultado').innerHTML = fila('Ganancia sin vender', signo(sinVender)) + fila('Ventas realizadas', signo(an.realizado)) +
+    fila('Dividendos cobrados', signo(an.dividendos)) + fila('Comisiones aparte', signo(-an.comisiones)) +
+    fila('<b>Total</b>', signo(sinVender + an.realizado + an.dividendos - an.comisiones));
+
+  $('alertas').innerHTML = an.alertas.map((x, i) => fila(`<b>${esc(x.ticker)}</b> ${x.cond === 'sube' ? 'sube a' : 'baja a'} ${plata(x.precio)}<br><span class="gris">${x.estado === 'SI' ? 'Activa' : 'Ya avisada'}</span>`,
+    `<button type="button" class="mini" data-i="${i}">Borrar</button>`)).join('') || '<div class="gris">Sin alertas</div>';
+  $('alertas').querySelectorAll('[data-i]').forEach(b => b.onclick = () => pedirAnalisis('borrarAlerta', an.alertas[b.dataset.i]));
+  $('agenda').innerHTML = '<table><tr><th></th><th>Próximo balance</th><th>Último dividendo</th></tr>' + an.agenda.map(x =>
+    `<tr><td>${esc(x.ticker)}</td><td>${x.balance ? dia(x.balance) : '-'}</td><td>${x.dividendo ? `US$ ${x.dividendo.monto.toFixed(2)}<br><span class="gris">${dia(x.dividendo.fecha)}</span>` : '-'}</td></tr>`).join('') + '</table>';
+}
+async function pedirAnalisis(accion, datos, ok) {
+  aviso('Un segundo…');
+  try { an = await enviar(accion, datos); anPedido = Date.now(); aviso(''); pintarPro(); if (ok) ok(); }
+  catch (e) { aviso('Error: ' + e.message); }
+}
+async function cargarAnalisis() {
+  if (Date.now() - anPedido < 600000) return;
+  anPedido = Date.now();
+  if (!evolucion) await cargarHistoria();
+  try { an = await enviar('analisis'); pintarPro(); }
+  catch (e) { anPedido = 0; aviso('Error: ' + e.message); }
+}
+async function cargarDolar() {
+  if (document.hidden) return;
+  try { dolares = await enviar('dolar'); pintarPro(); } catch (e) { console.warn(e); }
+}
+$('arangos').onclick = e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  diasAn = Number(e.target.dataset.d);
+  [...$('arangos').children].forEach(x => x.classList.toggle('on', x === e.target));
+  pintarPro();
+};
+$('limite').onchange = () => {
+  limite = Number($('limite').value) || 20;
+  try { localStorage.setItem('limite', limite); } catch (e) {}
+  pintarPro();
+};
+$('aagregar').onclick = () => pedirAnalisis('alerta', { ticker: $('aticker').value, cond: $('acond').value, precio: aNumero($('aprecio').value) },
+  () => { $('aticker').value = $('aprecio').value = ''; aviso('Alerta creada ✔'); });
+$('ojo').addEventListener('click', pintarPro);
 ir();
-llamar('datos', undefined, () => { cargarHistoria(); cinta(); setInterval(cinta, 30000); });
+llamar('datos', undefined, () => { cargarHistoria().then(pintarPro); cinta(); cargarDolar(); setInterval(cargarDolar, 300000); setInterval(cinta, 30000); });
 </script>
 </body>
 </html>
