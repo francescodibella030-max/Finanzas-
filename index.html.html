@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis finanzas</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f3f4f6;color:#111;max-width:480px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+.total{font-size:2rem;font-weight:700}
+.fila{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;gap:8px}
+.fila:last-child{border:0}
+.mas{color:#15803d}.menos{color:#b91c1c}.gris{color:#6b7280;font-size:.85rem}
+input,select,button{width:100%;font-size:16px;padding:12px;margin-top:8px;border-radius:10px;border:1px solid #d1d5db;background:#fff}
+button{background:#111827;color:#fff;border:0;font-weight:600}
+button:disabled{opacity:.5}
+h3{margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="card"><div class="gris">Patrimonio total</div><div class="total" id="total">Cargando…</div><div id="resumen" class="gris"></div></div>
+
+<form class="card" id="form">
+  <select id="tipo"><option>Egreso</option><option>Ingreso</option><option>Transferencia</option><option value="Compra">Compra CEDEAR / acción</option><option value="Venta">Venta CEDEAR / acción</option></select>
+  <div data-para="Egreso Ingreso"><select id="categoria"><option>Comida</option><option>Supermercado</option><option>Transporte</option><option>Alquiler</option><option>Servicios</option><option>Salud</option><option>Salidas</option><option>Sueldo</option><option>Extra</option><option>Otros</option></select></div>
+  <div data-para="Egreso Ingreso Transferencia"><input id="monto" type="number" step="0.01" inputmode="decimal" placeholder="Monto $"></div>
+  <div data-para="Compra Venta"><input id="ticker" placeholder="Ticker (ej: AAPL, SPY)" autocapitalize="characters"><input id="cantidad" type="number" step="any" inputmode="decimal" placeholder="Cantidad"><input id="precio" type="number" step="0.01" inputmode="decimal" placeholder="Precio por unidad $"></div>
+  <label class="gris">Cuenta</label><select id="cuenta"></select>
+  <div data-para="Transferencia"><label class="gris">Hacia</label><select id="destino"></select></div>
+  <input id="nota" placeholder="Nota (opcional)">
+  <button id="guardar">Guardar</button>
+  <div id="aviso" class="gris"></div>
+</form>
+
+<div class="card"><h3>Cuentas</h3><div id="cuentas"></div></div>
+<div class="card"><h3>Inversiones</h3><div id="cartera"></div><button type="button" id="ref">Actualizar precios</button></div>
+<div class="card"><h3>Últimos movimientos</h3><div id="ultimos"></div></div>
+
+<button type="button" id="borrar">Cambiar link o clave</button>
+
+<script>
+const $ = id => document.getElementById(id);
+const plata = n => '$ ' + Number(n || 0).toLocaleString('es-AR', {maximumFractionDigits: 0});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fila = (a, b, clase) => `<div class="fila"><span>${a}</span><span class="${clase || ''}">${b}</span></div>`;
+
+function mostrarCampos() {
+  document.querySelectorAll('[data-para]').forEach(e => e.hidden = !e.dataset.para.split(' ').includes($('tipo').value));
+}
+function pintar(d) {
+  $('total').textContent = plata(d.total);
+  $('resumen').textContent = `Este mes: ingresos ${plata(d.ingresos)} · egresos ${plata(d.egresos)} · rendimientos ${plata(d.rendimientos)}`;
+  ['cuenta', 'destino'].forEach(id => {
+    const antes = $(id).value;
+    $(id).innerHTML = d.listaCuentas.map(c => `<option>${esc(c.nombre)}</option>`).join('');
+    if (antes) $(id).value = antes;
+  });
+  $('cuentas').innerHTML = d.listaCuentas.map(c => fila(esc(c.nombre), plata(c.saldo))).join('');
+  $('cartera').innerHTML = d.cartera.map(c => fila(
+    `${esc(c.ticker)}<br><span class="gris">hoy ${c.dia === '' ? '-' : c.dia + '%'} · total ${c.gan === '' ? '-' : c.gan + '%'}</span>`,
+    plata(c.valor), Number(c.gan) < 0 ? 'menos' : 'mas')).join('') || '<div class="gris">Todavía no cargaste inversiones</div>';
+  $('ultimos').innerHTML = d.ultimos.map(m => fila(
+    `${m.fecha} ${esc(m.cat)}<br><span class="gris">${esc(m.cuenta)}</span>`,
+    (m.signo > 0 ? '+' : '-') + plata(m.monto), m.signo > 0 ? 'mas' : 'menos')).join('');
+}
+function llamar(fn, arg, ok) {
+  $('guardar').disabled = $('ref').disabled = true;
+  $('aviso').textContent = 'Un segundo…';
+  const fin = msg => { $('guardar').disabled = $('ref').disabled = false; $('aviso').textContent = msg; };
+  enviar(fn, arg)
+    .then(d => { pintar(d); fin(''); if (ok) ok(); })
+    .catch(e => fin('Error: ' + e.message));
+}
+function config(nombre, pregunta) {
+  let v = '';
+  try { v = localStorage.getItem(nombre) || ''; } catch (e) {}
+  if (!v) {
+    v = (prompt(pregunta) || '').trim();
+    try { localStorage.setItem(nombre, v); } catch (e) {}
+  }
+  return v;
+}
+async function enviar(accion, datos) {
+  const url = config('url', 'Pegá el link /exec de tu script');
+  const clave = config('clave', 'Pegá tu clave');
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify({ accion, datos, clave }) });
+  const r = await res.json();
+  if (!r.ok) throw new Error(r.error);
+  return r.datos;
+}
+$('borrar').onclick = () => { try { localStorage.clear(); } catch (e) {} location.reload(); };
+$('tipo').onchange = mostrarCampos;
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const d = {};
+  ['tipo','categoria','monto','cuenta','destino','ticker','cantidad','precio','nota'].forEach(id => d[id] = $(id).value);
+  llamar('registrar', d, () => {
+    ['monto','ticker','cantidad','precio','nota'].forEach(id => $(id).value = '');
+    $('aviso').textContent = 'Guardado ✔';
+  });
+};
+$('ref').onclick = () => llamar('refrescar');
+mostrarCampos();
+llamar('datos');
+</script>
+</body>
+</html>
